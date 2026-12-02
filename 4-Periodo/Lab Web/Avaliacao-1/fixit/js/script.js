@@ -1,4 +1,8 @@
-// validação e interatividade 
+// ===== FixIt - Parte 3: validação e interatividade (envia para o PHP) =====
+// Este script usa o HTML que você já tem (ids: nome, email, categoria,
+// prioridade, assunto, descricao, r-tel e termos) e cria sozinho o que falta:
+// campo de telefone, campos de Hardware/Software, contador e mensagens de erro.
+
 const form = document.querySelector("form");
 const nome = document.getElementById("nome");
 const email = document.getElementById("email");
@@ -11,7 +15,10 @@ const termos = document.getElementById("termos");
 
 const limite = 300;
 
+// Desliga a validação padrão do navegador (vamos usar a nossa)
 form.noValidate = true;
+
+// ===== Funções auxiliares para montar a página =====
 
 // Cria o <span> onde a mensagem de erro de um campo vai aparecer
 function criarErro(id) {
@@ -36,6 +43,8 @@ function criarGrupo(id, textoLabel, placeholder) {
   return div;
 }
 
+// ===== Montando o que falta na página =====
+
 // Espaço para erros nos campos que já existem
 inserirDepois(criarErro("nome"), nome);
 inserirDepois(criarErro("email"), email);
@@ -51,11 +60,11 @@ const contador = document.createElement("span");
 contador.style.cssText = "display: block; color: gray; font-size: 14px;";
 inserirDepois(contador, descricao);
 
-// Campo de telefone 
+// Campo de telefone (depois do e-mail)
 inserirDepois(criarGrupo("telefone", "Telefone (com DDD):", "(32) 99999-9999"), document.getElementById("erro-email"));
 const telefone = document.getElementById("telefone");
 
-// Opções novas nos selects
+// Opções novas nos selects (a primeira fica vazia, para obrigar a escolher)
 categoria.add(new Option("Selecione", ""), 0);
 categoria.add(new Option("Hardware", "hardware"), 1);
 categoria.add(new Option("Software", "software"), 2);
@@ -63,7 +72,7 @@ categoria.value = "";
 prioridade.add(new Option("Selecione", ""), 0);
 prioridade.value = "";
 
-// Campos que aparecem conforme o tipo de problema
+// Campos que aparecem conforme o tipo de problema (começam escondidos)
 const grupoHardware = criarGrupo("serie", "Número de série do equipamento:", "");
 const grupoSoftware = criarGrupo("sistema", "Nome do software:", "");
 grupoHardware.style.display = "none";
@@ -73,14 +82,9 @@ inserirDepois(grupoSoftware, grupoHardware);
 const serie = document.getElementById("serie");
 const sistema = document.getElementById("sistema");
 
-// Mensagem de sucesso
-const mensagem = document.createElement("p");
-mensagem.style.cssText = "display: none; background-color: lightgreen; padding: 10px;";
-form.parentNode.insertBefore(mensagem, form);
-
 const campos = [nome, email, telefone, categoria, serie, sistema, prioridade, assunto, descricao, termos];
 
-// Contador de caracteres restantes 
+// ===== 1. Contador de caracteres restantes =====
 function contarCaracteres() {
   let restantes = limite - descricao.value.length;
   contador.textContent = "Restam " + restantes + " caracteres";
@@ -95,7 +99,7 @@ function contarCaracteres() {
 descricao.addEventListener("input", contarCaracteres);
 contarCaracteres();
 
-// Mostrar/ocultar campos conforme o tipo de problema
+// ===== 2. Mostrar/ocultar campos conforme o tipo de problema =====
 function mostrarCampos() {
   const tipo = categoria.value;
 
@@ -116,8 +120,9 @@ function mostrarCampos() {
 
 categoria.addEventListener("change", mostrarCampos);
 
-//  Validação 
-// Mostra ou limpa a mensagem de erro de um campo
+// ===== 3. Validação =====
+
+// Mostra (ou limpa) a mensagem de erro de um campo
 function mostrarErro(campo, texto) {
   document.getElementById("erro-" + campo.id).textContent = texto;
   if (texto === "") {
@@ -127,7 +132,7 @@ function mostrarErro(campo, texto) {
   }
 }
 
-// Mantém só os números
+// Mantém só os números (ex.: "(32) 99999-9999" vira "32999999999")
 function somenteNumeros(texto) {
   return texto.replace(/\D/g, "");
 }
@@ -141,6 +146,7 @@ function emailValido(valor) {
 function validar() {
   let valido = true;
 
+  // Nome: nome e sobrenome
   const valorNome = nome.value.trim();
   if (valorNome.length < 3 || !valorNome.includes(" ")) {
     mostrarErro(nome, "Informe nome e sobrenome.");
@@ -149,6 +155,7 @@ function validar() {
     mostrarErro(nome, "");
   }
 
+  // E-mail
   if (!emailValido(email.value.trim())) {
     mostrarErro(email, "Informe um e-mail válido (ex.: nome@empresa.com).");
     valido = false;
@@ -156,6 +163,8 @@ function validar() {
     mostrarErro(email, "");
   }
 
+  // Telefone: regra de negócio -> obrigatório se a prioridade for crítica
+  // ou se o cliente preferir ser contatado por telefone
   const numeros = somenteNumeros(telefone.value);
   const telefoneObrigatorio = prioridade.value === "critica" || contatoTelefone.checked;
 
@@ -169,6 +178,7 @@ function validar() {
     mostrarErro(telefone, "");
   }
 
+  // Tipo de problema
   if (categoria.value === "") {
     mostrarErro(categoria, "Selecione o tipo de problema.");
     valido = false;
@@ -176,6 +186,7 @@ function validar() {
     mostrarErro(categoria, "");
   }
 
+  // Campos extras (só são validados quando aparecem)
   if (categoria.value === "hardware" && serie.value.trim().length < 5) {
     mostrarErro(serie, "Informe o número de série (mínimo 5 caracteres).");
     valido = false;
@@ -190,6 +201,7 @@ function validar() {
     mostrarErro(sistema, "");
   }
 
+  // Prioridade
   if (prioridade.value === "") {
     mostrarErro(prioridade, "Selecione a prioridade.");
     valido = false;
@@ -197,6 +209,7 @@ function validar() {
     mostrarErro(prioridade, "");
   }
 
+  // Assunto
   if (assunto.value.trim().length < 5) {
     mostrarErro(assunto, "O assunto deve ter pelo menos 5 caracteres.");
     valido = false;
@@ -204,6 +217,7 @@ function validar() {
     mostrarErro(assunto, "");
   }
 
+  // Descrição
   if (descricao.value.trim().length < 20) {
     mostrarErro(descricao, "Descreva o problema com pelo menos 20 caracteres.");
     valido = false;
@@ -211,6 +225,7 @@ function validar() {
     mostrarErro(descricao, "");
   }
 
+  // Termos
   if (!termos.checked) {
     mostrarErro(termos, "Você precisa concordar para enviar.");
     valido = false;
@@ -228,22 +243,17 @@ function limparErros() {
   }
 }
 
-// Envio do formulário 
+// ===== 4. Envio do formulário =====
+// Se houver erro, impede o envio. Se estiver tudo certo, o navegador
+// envia os dados para o processa.php (que grava no banco de dados).
 form.addEventListener("submit", function (evento) {
-  evento.preventDefault();
-
-  if (validar()) {
-    const protocolo = "FX-" + Math.floor(Math.random() * 90000 + 10000);
-    mensagem.textContent = "Chamado aberto com sucesso! Protocolo: " + protocolo;
-    mensagem.style.display = "block";
-
-    form.reset();
-  } else {
-    mensagem.style.display = "none";
+  if (!validar()) {
+    evento.preventDefault();
   }
 });
 
-// Quando o formulário é limpo volta tudo ao estado inicial
+// Quando o formulário é limpo (botão "Limpar"),
+// volta tudo ao estado inicial
 form.addEventListener("reset", function () {
   setTimeout(function () {
     contarCaracteres();
